@@ -33,14 +33,15 @@ The same image is in two registries:
 - `docker.io/pyjoyment/pyjoyment`, also as `mirror.gcr.io/pyjoyment/pyjoyment`,
   the cache of Docker Hub of Google, which has no rate limit of Docker Hub
 
-| Tag                | Pyjoyment         | Python       |
-| ------------------ | ----------------- | ------------ |
-| `0.7.1-python3.15` | this version      | this version |
-| `0.7-python3.15`   | the latest of 0.7 | this version |
-| `python3.15`       | the latest        | this version |
-| `0.7.1-pypy3.12`   | this version      | PyPy         |
-| `0.7.1`, `0.7`     | as above          | the latest   |
-| `latest`           | the latest        | the latest   |
+| Tag                         | Pyjoyment         | Python       |
+| --------------------------- | ----------------- | ------------ |
+| `0.7.1-python3.15-20261228` | this version      | this version |
+| `0.7.1-python3.15`          | this version      | this version |
+| `0.7-python3.15`            | the latest of 0.7 | this version |
+| `python3.15`                | the latest        | this version |
+| `0.7.1-pypy3.12`            | this version      | PyPy         |
+| `0.7.1`, `0.7`              | as above          | the latest   |
+| `latest`                    | the latest        | the latest   |
 
 The versions of Python are 3.12, 3.13, 3.14, 3.15, `3.15t`, the free-threaded
 build, and `pypy3.12`, PyPy, in the place of `python3.12`. On the free-threaded
@@ -52,8 +53,19 @@ docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:pytho
 ```
 
 A tag moves when the image is built again, once a week, with a newer uv, whose
-image has the fixes of Debian and Python, or a newer distribution. A digest does
-not.
+image has the fixes of Debian and Python, or a newer distribution. The tag with
+the date of the publication never moves, and neither does a digest.
+
+`mirror.gcr.io`, which GKE and Cloud Run take an image of `docker.io` from, is a
+cache: for a while after a publication, a tag can give the previous image there,
+also a tag of a version, as `0.7.1-python3.15`. The tag with the date of the
+publication and the digest are of one image only: they can be missing there for
+that while, but never give another image. For the new image at once, take its
+digest from `ghcr.io`:
+
+```sh
+docker buildx imagetools inspect ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 --format '{{.Manifest.Digest}}'
+```
 
 The labels of the image name its distributions with their versions, as
 `dev.pyjoyment.package.pyjo-aws`:

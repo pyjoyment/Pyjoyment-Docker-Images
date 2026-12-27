@@ -1,8 +1,10 @@
 from tags import tags
 
+import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
 
 from datetime import UTC, datetime
@@ -43,7 +45,9 @@ def main() -> None:
     project = tomllib.loads((root / 'pyproject.toml').read_text())['project']
     packages = dict(package.split('==') for package in project['dependencies'])
     revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=root, capture_output=True, check=True, text=True)
-    created = datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
+    # The time of the run, which tag.sh gives an index, so that a job that runs again makes the same one
+    epoch = int(os.environ.get('SOURCE_DATE_EPOCH') or time.time())
+    created = datetime.fromtimestamp(epoch, UTC).strftime('%Y-%m-%dT%H:%M:%SZ')
     for name, value in labels(sys.argv[1], packages, revision.stdout.strip(), created).items():
         print(f'{name}={value}')
 
