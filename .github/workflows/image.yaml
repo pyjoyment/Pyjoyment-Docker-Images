@@ -22,33 +22,46 @@ on:
 permissions:
   contents: read
 
+# A publication waits for the one before it, and a test gives way to a newer one
+# of the same branch
 concurrency:
-  group: image-${{ github.event_name == 'pull_request' && github.ref || github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: image-${{ inputs.mode == 'publish' && 'publish' || github.ref }}
+  cancel-in-progress: ${{ inputs.mode != 'publish' }}
+
+env:
+  DOCKERHUB_IMAGE: docker.io/pyjoyment/pyjoyment
+  GHCR_IMAGE: ghcr.io/pyjoyment/pyjoyment
 
 jobs:
-  image:
-    name: ${{ inputs.mode == 'publish' && 'publish' || 'test' }} (python ${{ matrix.python }})
+  # Each job builds and tests the image of its version of Python and its
+  # architecture on a runner of that architecture, and pushes it by its digest,
+  # without a tag, so that nothing is visible until the images of every job
+  # pass their tests
+  build:
+    name: build (python ${{ matrix.python }}, ${{ matrix.arch }})
 
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.13", "3.14", "3.15"]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
 
     environment: ${{ inputs.mode == 'publish' && 'publishing' || '' }}
 
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 30
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
 
     permissions:
-      attestations: write
       contents: read
-      id-token: write
       packages: write
 
     env:
       PUBLISH: ${{ inputs.mode == 'publish' && '1' || '' }}
-      PYTHON: ${{ matrix.python }}
 
     steps:
       - name: Checkout
@@ -62,53 +75,21 @@ jobs:
       - name: Install
         run: uv sync
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-        with:
-          platforms: amd64
-
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build for ARM64
+      - name: Build
         uses: docker/build-push-action@v7
         with:
           context: .
           build-args: PYTHON=${{ matrix.python }}
           load: true
-          platforms: linux/arm64
-          tags: pyjoyment:arm64
+          tags: pyjoyment:test
 
-      - name: Build for x86-64
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          build-args: PYTHON=${{ matrix.python }}
-          load: true
-          platforms: linux/amd64
-          tags: pyjoyment:amd64
-
-      - name: Test on ARM64
+      - name: Test
         env:
-          TEST_IMAGE: pyjoyment:arm64
-          TEST_PLATFORM: linux/arm64
+          TEST_IMAGE: pyjoyment:test
         run: uv run python -m Pyjo.Prove --color --timeout 300 --formatter "markdown=$GITHUB_STEP_SUMMARY" -r t
-
-      - name: Test on x86-64
-        env:
-          TEST_IMAGE: pyjoyment:amd64
-          TEST_PLATFORM: linux/amd64
-        run: uv run python -m Pyjo.Prove --color --timeout 600 --formatter "markdown=$GITHUB_STEP_SUMMARY" -r t
-
-      - name: Tags
-        id: tags
-        if: env.PUBLISH
-        run: |
-          {
-            echo 'tags<<EOF'
-            uv run python tags.py "$PYTHON" ghcr.io/pyjoyment/pyjoyment docker.io/pyjoyment/pyjoyment
-            echo EOF
-          } >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         if: env.PUBLISH
@@ -125,10 +106,10 @@ jobs:
           username: pyjoyment
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Both platforms from the cache of the builds that are tested, as one
-      # image with the same digest in both registries
-      - name: Publish
-        id: publish
+      # From the cache of the build that is tested, with the same digest in both
+      # registries
+      - name: Push
+        id: push
         if: env.PUBLISH
         uses: docker/build-push-action@v7
         with:
@@ -137,24 +118,99 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/pyjoyment/Pyjoyment-Docker-Images
             org.opencontainers.image.revision=${{ github.sha }}
-          platforms: linux/amd64,linux/arm64
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
           provenance: mode=max
-          push: true
           sbom: true
-          tags: ${{ steps.tags.outputs.tags }}
+          tags: |
+            ${{ env.GHCR_IMAGE }}
+            ${{ env.DOCKERHUB_IMAGE }}
+
+      - name: Digest
+        if: env.PUBLISH
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: mkdir digests && touch "digests/${DIGEST#sha256:}"
+
+      - name: Upload the digest
+        if: env.PUBLISH
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-python${{ matrix.python }}-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # The images of both architectures of a version of Python as one, with its tags
+  tag:
+    name: tag (python ${{ matrix.python }})
+
+    needs: build
+    if: inputs.mode == 'publish'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+
+    environment: publishing
+
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
+
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.15 # datasource=github-releases depName=jdx/mise
+
+      - name: Download the digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: digest-python${{ matrix.python }}-*
+          merge-multiple: true
+          path: digests
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: pyjoyment
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag
+        id: tag
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: ./tag.sh "$PYTHON" digests "$GHCR_IMAGE" "$DOCKERHUB_IMAGE"
 
       - name: Attest the image of GitHub Container Registry
-        if: env.PUBLISH
         uses: actions/attest@v4
         with:
-          subject-name: ghcr.io/pyjoyment/pyjoyment
-          subject-digest: ${{ steps.publish.outputs.digest }}
+          subject-name: ${{ env.GHCR_IMAGE }}
+          subject-digest: ${{ steps.tag.outputs.digest }}
           push-to-registry: true
 
       - name: Attest the image of Docker Hub
-        if: env.PUBLISH
         uses: actions/attest@v4
         with:
           subject-name: index.docker.io/pyjoyment/pyjoyment
-          subject-digest: ${{ steps.publish.outputs.digest }}
+          subject-digest: ${{ steps.tag.outputs.digest }}
           push-to-registry: true

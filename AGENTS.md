@@ -84,11 +84,15 @@ docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
 TEST_IMAGE=pyjoyment:3.15 mise exec -- uv run python -m Pyjo.Prove -r t
 ```
 
-The workflow Image builds and tests the image for each version of Python and
-both architectures, x86-64 with QEMU. A dispatch on `main` with the input
-`mode` set to `publish` then pushes it, in the environment
-`publishing`, from the cache of the builds that the tests ran, with its SBOM,
-its provenance and an attestation in each registry:
+The workflow Image builds and tests the image in a job for each version of
+Python and each architecture, on a runner of that architecture, without QEMU. A
+dispatch on `main` with the input `mode` set to `publish` then pushes it, in the
+environment `publishing`, from the cache of the build that the tests ran, with
+its SBOM and its provenance, by its digest only, without a tag of an
+architecture. Once every job has passed, `tag.sh` makes one image of both
+architectures of each version of Python with the tags of `tags.py`, so a
+version of Python that fails its tests moves no tag at all, and the workflow
+attests it in each registry:
 
 ```sh
 gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:latest -R pyjoyment/Pyjoyment-Docker-Images
