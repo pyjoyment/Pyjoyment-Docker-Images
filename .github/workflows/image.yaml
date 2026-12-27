@@ -243,9 +243,11 @@ jobs:
             test "$result" = success
           done
 
-  # The images of both architectures of a version of Python as one, with its tags
+  # The images of both architectures of a version of Python as one, with its
+  # tags. The name has no expression, which GitHub shows as it is written when
+  # the job is skipped; it adds the values of the matrix itself.
   tag:
-    name: tag (python ${{ matrix.python }})
+    name: tag
 
     needs: build
     if: inputs.mode == 'publish'
