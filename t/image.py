@@ -47,6 +47,9 @@ def run(*args, options=()):
 
 
 tmp = Pyjo.File.tempdir()
+
+# A user of any ID reads the scripts, as the ones of a ConfigMap, where a temporary directory is of its owner only
+os.chmod(str(tmp), 0o755)
 tmp.child('app.py').spew(metadata('Pyjoyment') + APP)
 
 project = tomllib.loads(str(ROOT.child('pyproject.toml').slurp('UTF-8')))
