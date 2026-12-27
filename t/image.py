@@ -62,6 +62,41 @@ with subtest('Distributions'):
     is_ok(status, 0, 'versions') or diag(err)
     is_deeply_ok(json.loads(out or '{}'), pins, 'distributions of pyproject.toml')
 
+# The labels of labels.py, and none that the image has from the one of uv
+with subtest('Labels'):
+    status, out, err = docker('image', 'inspect', IMAGE, '--format', '{{json .Config.Labels}}')
+    is_ok(status, 0, 'labels') or diag(err)
+    labels = json.loads(out) or {}
+    prefix = 'dev.pyjoyment.package.'
+    packages = {name.removeprefix(prefix): version for name, version in labels.items() if name.startswith(prefix)}
+    is_deeply_ok(packages, {name.lower(): version for name, version in pins.items()}, 'distributions')
+    is_ok(labels.get('org.opencontainers.image.title'), 'Pyjoyment', 'title')
+    unlike_ok(json.dumps(labels), 'astral', 'no labels of the image of uv')
+    if expected := os.environ.get('TEST_PYTHON'):
+        is_ok(labels.get('dev.pyjoyment.python'), expected, 'Python of the build')
+
+# The Python of the tag, as 3.15, 3.15t or pypy3.12, which UV_PYTHON has, and not CPython that uv takes by default
+tmp.child('python.py').spew(
+    metadata()
+    + """
+import os
+import sys
+import sysconfig
+
+name = 'pypy' if sys.implementation.name == 'pypy' else ''
+build = 't' if sysconfig.get_config_var('Py_GIL_DISABLED') else ''
+print(f'{name}{sys.version_info.major}.{sys.version_info.minor}{build} {os.environ["UV_PYTHON"]}')
+"""
+)
+
+with subtest('Python'):
+    for command in (('python', 'python.py'), ('uv', 'run', '--offline', '--script', 'python.py')):
+        status, out, err = run(*command)
+        python, _, tag = out.strip().partition(' ')
+        ok(python and python == tag, f'{tag} of {command[0]}') or diag(out, err)
+    if expected := os.environ.get('TEST_PYTHON'):
+        is_ok(tag, expected, 'Python of the build')
+
 with subtest('Command of the image'):
     # The environment of Cloud Run, which sets PORT, and the script that it mounts
     status, out, err = docker(

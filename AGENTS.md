@@ -34,6 +34,14 @@ Pyjoyment than the one of the image. Without the network, such a
 script fails once the index is stale, unless `UV_OFFLINE` is set, which takes the
 stale one. A script with a lock needs no index.
 
+The base is the image of uv with the Python of Docker. uv has no such image for
+the free-threaded build and for PyPy, so uv installs them on its image without
+Python, in the versions that it knows, which a bump of uv moves. `PYTHON` tells
+which one, as uv names it: `3.15`, `3.15t` or `pypy3.12`, and what it has next
+to the number names the stage of the base. `UV_PYTHON` keeps uv on the Python
+of the image: it takes the free-threaded build and PyPy only when it is asked
+for them, and would download CPython.
+
 `PYJO_MODE` and `PORT` are those of the image of `generate dockerfile`. The
 image runs as root, as the images of Python and uv, so that `uv pip install` of
 an image of its own works; a user of any ID can run it.
@@ -53,6 +61,17 @@ the matrix of the workflow has to have it. The tags are a contract, and they
 move: an image of the same tag is built again for a newer uv, whose base image
 has the fixes of Debian and Python. A version of Pyjoyment that is not the
 latest gets no new images.
+
+## Labels
+
+`labels.py` gives the labels of the image, as the ones of OCI that it has
+otherwise are those of the image of uv, its title, its license and its version.
+`dev.pyjoyment.package.<name>` has the version of each distribution of
+`pyproject.toml`, and `dev.pyjoyment.python` the version of Python of the tag,
+so that whoever has the image in a registry knows what it has without running
+it. They are options of the build, not `LABEL` of the `Dockerfile`, which cannot
+read a file. `tag.sh` gives the same to the index of both architectures as its
+annotations, as a registry takes the description of an image from there.
 
 ## Registries
 
@@ -80,15 +99,23 @@ containers have no network, but for the one of the default command, so a
 package that the image lacks fails the test instead of coming from PyPI:
 
 ```sh
-docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
-TEST_IMAGE=pyjoyment:3.15 mise exec -- uv run python -m Pyjo.Prove -r t
+python labels.py 3.15 | sed 's/^/--label=/' | tr '\n' '\0' |
+  xargs -0 docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
+TEST_IMAGE=pyjoyment:3.15 TEST_PYTHON=3.15 mise exec -- uv run python -m Pyjo.Prove -r t
 ```
 
-The workflow Image builds and tests the image for each version of Python and
-both architectures, x86-64 with QEMU. A dispatch on `main` with the input
-`mode` set to `publish` then pushes it, in the environment
-`publishing`, from the cache of the builds that the tests ran, with its SBOM,
-its provenance and an attestation in each registry:
+The workflow Image builds and tests the image in a job for each version of
+Python and each architecture, on a runner of that architecture, without QEMU.
+Its job `Image` makes one report of all of them, as its summary and as a comment
+of the pull request, with `.github/scripts/test-report.py` of the checkout of
+Pyjoyment, and is the one check to require, whatever the matrix has. A
+dispatch on `main` with the input `mode` set to `publish` then pushes it, in the
+environment `publishing`, from the cache of the build that the tests ran, with
+its SBOM and its provenance, by its digest only, without a tag of an
+architecture. Once every job has passed, `tag.sh` makes one image of both
+architectures of each version of Python with the tags of `tags.py`, so a
+version of Python that fails its tests moves no tag at all, and the workflow
+attests it in each registry:
 
 ```sh
 gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:latest -R pyjoyment/Pyjoyment-Docker-Images
