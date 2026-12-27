@@ -38,8 +38,18 @@ The same image is in two registries:
 | `0.7.1-python3.15` | this version      | this version |
 | `0.7-python3.15`   | the latest of 0.7 | this version |
 | `python3.15`       | the latest        | this version |
+| `0.7.1-pypy3.12`   | this version      | PyPy         |
 | `0.7.1`, `0.7`     | as above          | the latest   |
 | `latest`           | the latest        | the latest   |
+
+The versions of Python are 3.12, 3.13, 3.14, 3.15, `3.15t`, the free-threaded
+build, and `pypy3.12`, PyPy, in the place of `python3.12`. On the free-threaded
+build, `prethread` runs its workers as threads of one process, which use all the
+CPUs:
+
+```sh
+docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:python3.15t python app.py prethread
+```
 
 A tag moves when the image is built again, with a newer uv or a newer
 distribution. A digest does not.

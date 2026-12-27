@@ -62,6 +62,28 @@ with subtest('Distributions'):
     is_ok(status, 0, 'versions') or diag(err)
     is_deeply_ok(json.loads(out or '{}'), pins, 'distributions of pyproject.toml')
 
+# The Python of the tag, as 3.15, 3.15t or pypy3.12, which UV_PYTHON has, and not CPython that uv takes by default
+tmp.child('python.py').spew(
+    metadata()
+    + """
+import os
+import sys
+import sysconfig
+
+name = 'pypy' if sys.implementation.name == 'pypy' else ''
+build = 't' if sysconfig.get_config_var('Py_GIL_DISABLED') else ''
+print(f'{name}{sys.version_info.major}.{sys.version_info.minor}{build} {os.environ["UV_PYTHON"]}')
+"""
+)
+
+with subtest('Python'):
+    for command in (('python', 'python.py'), ('uv', 'run', '--offline', '--script', 'python.py')):
+        status, out, err = run(*command)
+        python, _, tag = out.strip().partition(' ')
+        ok(python and python == tag, f'{tag} of {command[0]}') or diag(out, err)
+    if expected := os.environ.get('TEST_PYTHON'):
+        is_ok(tag, expected, 'Python of the build')
+
 with subtest('Command of the image'):
     # The environment of Cloud Run, which sets PORT, and the script that it mounts
     status, out, err = docker(

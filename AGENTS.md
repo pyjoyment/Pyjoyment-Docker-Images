@@ -34,6 +34,14 @@ Pyjoyment than the one of the image. Without the network, such a
 script fails once the index is stale, unless `UV_OFFLINE` is set, which takes the
 stale one. A script with a lock needs no index.
 
+The base is the image of uv with the Python of Docker. uv has no such image for
+the free-threaded build and for PyPy, so uv installs them on its image without
+Python, in the versions that it knows, which a bump of uv moves. `PYTHON` tells
+which one, as uv names it: `3.15`, `3.15t` or `pypy3.12`, and what it has next
+to the number names the stage of the base. `UV_PYTHON` keeps uv on the Python
+of the image: it takes the free-threaded build and PyPy only when it is asked
+for them, and would download CPython.
+
 `PYJO_MODE` and `PORT` are those of the image of `generate dockerfile`. The
 image runs as root, as the images of Python and uv, so that `uv pip install` of
 an image of its own works; a user of any ID can run it.
@@ -81,7 +89,7 @@ package that the image lacks fails the test instead of coming from PyPI:
 
 ```sh
 docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
-TEST_IMAGE=pyjoyment:3.15 mise exec -- uv run python -m Pyjo.Prove -r t
+TEST_IMAGE=pyjoyment:3.15 TEST_PYTHON=3.15 mise exec -- uv run python -m Pyjo.Prove -r t
 ```
 
 The workflow Image builds and tests the image in a job for each version of

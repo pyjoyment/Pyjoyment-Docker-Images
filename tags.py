@@ -11,7 +11,8 @@ from pathlib import Path
 
 def tags(python: str, version: str, default: str) -> list[str]:
     minor = version.rpartition('.')[0]
-    names = [f'{version}-python{python}', f'{minor}-python{python}', f'python{python}']
+    name = python if python.startswith('pypy') else f'python{python}'
+    names = [f'{version}-{name}', f'{minor}-{name}', name]
     return names + ([version, minor, 'latest'] if python == default else [])
 
 

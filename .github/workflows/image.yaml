@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13", "3.14", "3.15"]
+        python: ["3.12", "3.13", "3.14", "3.15", 3.15t, pypy3.12]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -89,6 +89,7 @@ jobs:
       - name: Test
         env:
           TEST_IMAGE: pyjoyment:test
+          TEST_PYTHON: ${{ matrix.python }}
         run: uv run python -m Pyjo.Prove --color --timeout 300 --formatter junit=prove-report.xml --formatter "markdown=$GITHUB_STEP_SUMMARY" -r t
 
       # The annotations of the failed tests, without a check of its own
@@ -255,7 +256,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13", "3.14", "3.15"]
+        python: ["3.12", "3.13", "3.14", "3.15", 3.15t, pypy3.12]
 
     environment: publishing
 
