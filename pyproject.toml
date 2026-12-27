@@ -1,0 +1,62 @@
+[project]
+name = "Pyjoyment-Docker-Images"
+version = "0"
+description = "Public container images of Pyjoyment."
+readme = "README.md"
+license = "Artistic-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Piotr Roszatycki", email = "piotr.roszatycki@gmail.com" }]
+requires-python = ">=3.12"
+# The distributions of the image: exact versions, so that only their pull requests of Renovate move them, not a lock file
+# maintenance
+dependencies = [
+  "Pyjo-AWS==0.3.0",
+  "Pyjo-GCP==0.3.0",
+  "Pyjo-MCP==0.4.0",
+  "Pyjo-OpenTelemetry==0.2.0",
+  "Pyjo-Prometheus==0.1.0",
+  "Pyjoyment==0.7.1",
+]
+
+# Not a package: the repository builds the image, and installs nothing of its own
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.format]
+quote-style = "single"
+
+# The rules of Pyjoyment, whose conventions this repository follows.
+[tool.ruff.lint]
+select = ["B", "E4", "E7", "E9", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test scripts import all test functions, like `use Test::More` in Perl.
+"t/**" = [
+  # F403 "`from Pyjo.Test import *` used; unable to detect undefined names"
+  "F403",
+  # F405 "`ok` may be undefined, or defined from star imports"
+  "F405",
+]
+
+[tool.ruff.lint.isort]
+# Pyjo modules first, then the standard library, then the others, as in Pyjoyment.
+known-first-party = ["Pyjo", "Pyjoyment"]
+section-order = [
+  "future",
+  "first-party",
+  "local-folder",
+  "standard-library",
+  "third-party",
+]
+lines-between-types = 1
+lines-after-imports = 2
+
+# The environment of uv sync, where Pyjoyment is, for pyright of Trunk too
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "off"

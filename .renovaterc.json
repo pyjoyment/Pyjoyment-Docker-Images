@@ -1,0 +1,80 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "rangeStrategy: always bump dependencies, even when the new version is already in the range.",
+    "rebaseWhen: rebase only on conflicts, to save unnecessary workflow runs.",
+    "gitIgnoredAuthors: Biome Migrate commits the migrated biome.jsonc to Renovate branches as github-actions. Without this, Renovate would see the branch as modified by someone else and stop rebasing and updating it."
+  ],
+  "extends": ["config:recommended", ":semanticCommitsDisabled"],
+  "addLabels": ["renovate"],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "rangeStrategy": "bump",
+  "vulnerabilityAlerts": {
+    "description": "Security fixes must not be delayed by minimumReleaseAge.",
+    "labels": ["security"],
+    "minimumReleaseAge": "0 days"
+  },
+  "rebaseWhen": "conflicted",
+  "minimumReleaseAge": "1 day",
+  "internalChecksFilter": "strict",
+  "lockFileMaintenance": {
+    "description": [
+      "mise.lock pins a checksum and a URL per tool per platform, but a local `mise install` re-locks only the platform it runs on and silently leaves the others stale.",
+      "Lock file maintenance runs plain `mise lock`, which refreshes every tool on every platform already in the file, and `uv lock --upgrade`, which moves the dependencies of uv.lock to their latest releases, but not Pyjoyment and its distributions, whose exact versions in pyproject.toml have pull requests of their own.",
+      "Defaults are disabled and weekly, hence the explicit settings."
+    ],
+    "enabled": true,
+    "schedule": ["at any time"],
+    "automerge": true
+  },
+  "packageRules": [
+    {
+      "description": "requires-python of pyproject.toml is the lowest Python that the distribution supports, on purpose, not the Python of mise.toml, so rangeStrategy bump must not raise it.",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["requires-python"],
+      "enabled": false
+    },
+    {
+      "description": "The distributions of the group pyjoyment, as Pyjoyment and Pyjo-AWS, are released by the same maintainers, and a release of Pyjoyment gives the new images, so they do not wait for minimumReleaseAge. They are matched by name, as some of them have no URL of the source on PyPI.",
+      "matchDatasources": ["pypi"],
+      "matchPackageNames": ["/^pyjo(yment)?([-_.].+)?$/i"],
+      "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "uv of mise.toml and the one of the base image in the Dockerfile are the releases of astral-sh, in one pull request.",
+      "matchPackageNames": ["astral-sh/uv"],
+      "groupName": "uv",
+      "group": {
+        "commitMessageTopic": "dependency uv"
+      }
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Renovate hints in a comment after the version.",
+      "customType": "regex",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.*\\.ya?ml$/",
+        "/^\\.trunk/trunk\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(\\s+|.*?@)(?<currentValue>\\S+?)!?\\s*#\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(\\s+versioning=(?<versioning>\\S+))?(\\s+registryUrl=(?<registryUrl>\\S+))?\\s*\\n"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    },
+    {
+      "description": "Renovate hints in a comment before an ARG *_VERSION of the Dockerfile, as the version of uv of the base image, whose tag has the version of Python too.",
+      "customType": "regex",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s+datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\nARG\\s+[A-Z0-9_]+_VERSION=(?<currentValue>\\S+)"
+      ],
+      "versioningTemplate": "semver"
+    }
+  ]
+}

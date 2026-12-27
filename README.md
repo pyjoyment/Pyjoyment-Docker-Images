@@ -1,0 +1,166 @@
+# Pyjoyment Docker Images
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pyjoyment/Pyjoyment/main/Pyjoyment/resources/public/pyjo/logo-white-4x.png">
+    <img src="https://raw.githubusercontent.com/pyjoyment/Pyjoyment/main/Pyjoyment/resources/public/pyjo/logo-black-4x.png" alt="Pyjoyment" width="322">
+  </picture>
+</p>
+
+Public container image of [Pyjoyment](https://pyjoyment.dev/), which runs an
+application of one script without an image of its own, and without a download
+of Pyjoyment from PyPI:
+
+- in development, as a pod of Kubernetes with the script in a ConfigMap,
+- on Google Cloud Run, with the script in a secret.
+
+It has Python, uv, Pyjoyment and its distributions
+[Pyjo-AWS](https://github.com/pyjoyment/Pyjo-AWS),
+[Pyjo-GCP](https://github.com/pyjoyment/Pyjo-GCP),
+[Pyjo-MCP](https://github.com/pyjoyment/Pyjo-MCP),
+[Pyjo-OpenTelemetry](https://github.com/pyjoyment/Pyjo-OpenTelemetry) and
+[Pyjo-Prometheus](https://github.com/pyjoyment/Pyjo-Prometheus), for x86-64 and
+ARM64.
+
+An application of many files or with dependencies of its own in production is
+better in an image of its own, which `generate dockerfile` of Pyjoyment writes.
+
+## The image
+
+The same image is in two registries:
+
+- `ghcr.io/pyjoyment/pyjoyment`
+- `docker.io/pyjoyment/pyjoyment`, also as `mirror.gcr.io/pyjoyment/pyjoyment`,
+  the cache of Docker Hub of Google, which has no rate limit of Docker Hub
+
+| Tag                | Pyjoyment         | Python       |
+| ------------------ | ----------------- | ------------ |
+| `0.7.1-python3.15` | this version      | this version |
+| `0.7-python3.15`   | the latest of 0.7 | this version |
+| `python3.15`       | the latest        | this version |
+| `0.7.1`, `0.7`     | as above          | the latest   |
+| `latest`           | the latest        | the latest   |
+
+A tag moves when the image is built again, with a newer uv or a newer
+distribution. A digest does not.
+
+## A script
+
+The image runs `python app.py prefork` in `/app`, on the port of `PORT`, `3000`
+by default:
+
+```sh
+docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment
+```
+
+`uv run` takes the dependencies of the inline metadata of the script, as
+`# dependencies = ["Pyjoyment", "jinja2"]`, and downloads only those that the
+image has not:
+
+```sh
+docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment uv run --script app.py daemon
+```
+
+## Kubernetes
+
+The script is in a ConfigMap, and `uv run` starts it with its dependencies:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+spec:
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+        - name: myapp
+          image: ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15
+          command: [uv, run, --script, app.py, daemon]
+          env:
+            - name: PYJO_MODE
+              value: development
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+          volumeMounts:
+            - name: app
+              mountPath: /app
+      volumes:
+        - name: app
+          configMap:
+            name: myapp
+```
+
+```sh
+kubectl create configmap myapp --from-file=app.py
+kubectl apply -f myapp.yaml
+```
+
+On GKE, the nodes take an image of `docker.io` through `mirror.gcr.io` by
+themselves.
+
+uv asks PyPI for new versions of the dependencies of a script without a lock,
+and the pod does not start when PyPI does not answer. Two ways need no PyPI:
+
+- `UV_OFFLINE=1` in the environment takes the versions of the image, for a
+  script whose dependencies are all in it,
+- `uv lock --script app.py` writes `app.py.lock`, which goes into the ConfigMap
+  too, with `--locked` in the command: uv downloads only the versions that the
+  image has not.
+
+## Google Cloud Run
+
+Cloud Run runs the image itself, with the script of a secret of up to 64 KiB
+mounted in `/app`, without a build and without a repository of Artifact
+Registry:
+
+```sh
+gcloud secrets create myapp --data-file=app.py
+gcloud run deploy myapp \
+  --image docker.io/pyjoyment/pyjoyment:0.7.1-python3.15 \
+  --set-secrets /app/app.py=myapp:1
+```
+
+The service account of the service needs the role Secret Manager Secret
+Accessor on the secret. A new version of the script is a new version of the
+secret:
+
+```sh
+gcloud secrets versions add myapp --data-file=app.py
+gcloud run services update myapp --update-secrets /app/app.py=myapp:2
+```
+
+An application of many files is in a bucket of Cloud Storage, mounted in the
+same place:
+
+```sh
+gcloud run deploy myapp \
+  --image docker.io/pyjoyment/pyjoyment:0.7.1-python3.15 \
+  --add-volume name=app,type=cloud-storage,bucket=myapp-source,readonly=true \
+  --add-volume-mount volume=app,mount-path=/app
+```
+
+The image has the packages of its list only. An application that needs others
+is an image of its own, below, or an archive of `generate cloud-run-source` of
+Pyjoyment.
+
+## An image of its own
+
+```dockerfile
+FROM ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15
+RUN uv pip install jinja2
+COPY app.py ./
+```
+
+## License
+
+[Artistic License 2.0](LICENSE)

@@ -1,0 +1,30 @@
+import sys
+import tomllib
+
+from pathlib import Path
+
+
+# The tags of the image of a version of Python in each registry, of the versions of Pyjoyment and of Python, and without
+# the one of Python for the Python of mise.toml:
+# python tags.py 3.15 ghcr.io/pyjoyment/pyjoyment
+
+
+def tags(python: str, version: str, default: str) -> list[str]:
+    minor = version.rpartition('.')[0]
+    names = [f'{version}-python{python}', f'{minor}-python{python}', f'python{python}']
+    return names + ([version, minor, 'latest'] if python == default else [])
+
+
+def main() -> None:
+    root = Path(__file__).parent
+    project = tomllib.loads((root / 'pyproject.toml').read_text())['project']
+    version = dict(package.split('==') for package in project['dependencies'])['Pyjoyment']
+    default = tomllib.loads((root / 'mise.toml').read_text())['tools']['python'].rpartition('.')[0]
+    python, *images = sys.argv[1:]
+    for image in images:
+        for tag in tags(python, version, default):
+            print(f'{image}:{tag}')
+
+
+if __name__ == '__main__':
+    main()

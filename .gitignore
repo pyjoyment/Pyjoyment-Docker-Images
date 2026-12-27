@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments of uv
+.venv
+.venv-*
+
+# Caches of the tools
+.ruff_cache/
+
+# Logs
+*.log
+
+# Secrets, as in the rules of .claude/settings.json
+.env
+.env.*
+.envrc
+.pypirc
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# macOS
+.DS_Store

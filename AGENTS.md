@@ -1,0 +1,95 @@
+# Agent Guide: Pyjoyment-Docker-Images
+
+## Overview
+
+The repository builds the public container image of Pyjoyment and publishes it
+to GitHub Container Registry and Docker Hub. It is not a distribution: it
+installs nothing of its own. The conventions are those of Pyjoyment: read its
+`AGENTS.md` in the checkout next to this one, `../Pyjoyment/AGENTS.md`.
+
+## The Image
+
+The image has two ways to run a script, which share their files:
+
+- the environment `/opt/pyjoyment/venv`, first on `PATH`, which the default
+  command and Cloud Run take: the start needs neither uv nor PyPI, but the
+  script has the distributions of the image only, whatever its inline metadata
+  says;
+- the cache of uv, `/opt/pyjoyment/cache`, which `uv run --script` and
+  `uv sync --script` take, as in the overlay `dev` of `generate kubernetes`: the
+  dependencies are those of the script, and uv downloads what the cache has
+  not.
+
+One `RUN` makes both, as the environment has hard links to the files of the
+cache, and a layer keeps the hard links of its own files only. `chmod` of such
+a file changes both, so the cache is made writable, for a pod with
+`runAsUser`, except for the files with more than one link. `UV_LINK_MODE=copy`
+comes after it: an environment on a volume cannot have hard links to the cache,
+and uv warns of each one.
+
+`uv sync --locked` reads no index, so `uv pip compile` puts the one of the
+distributions in the cache. The index is fresh for ten minutes, as PyPI says,
+so uv asks PyPI again for a script without a lock, and takes a newer version of
+Pyjoyment than the one of the image. Without the network, such a
+script fails once the index is stale, unless `UV_OFFLINE` is set, which takes the
+stale one. A script with a lock needs no index.
+
+`PYJO_MODE` and `PORT` are those of the image of `generate dockerfile`. The
+image runs as root, as the images of Python and uv, so that `uv pip install` of
+an image of its own works; a user of any ID can run it.
+
+The distributions are the pure Python ones that depend on Pyjoyment only, so
+that the image is the same for both architectures but for its base.
+`pyproject.toml` names their exact versions, with `==`, so that a new one comes
+with its pull request of Renovate only, and not with a lock file maintenance,
+which merges itself.
+
+## Tags
+
+`tags.py` gives the tags of a version of Python: the version of Pyjoyment is
+the one of `pyproject.toml`, and the tags without a version of Python are those
+of the Python of `mise.toml`, so a bump of its minor version moves `latest`, and
+the matrix of the workflow has to have it. The tags are a contract, and they
+move: an image of the same tag is built again for a newer uv, whose base image
+has the fixes of Debian and Python. A version of Pyjoyment that is not the
+latest gets no new images.
+
+## Registries
+
+- GitHub Container Registry takes the token of the workflow. The package is
+  private when it is pushed for the first time, and is made public by hand.
+- Docker Hub takes `DOCKERHUB_TOKEN`, a secret of the environment `publishing`,
+  an access token of the account `pyjoyment` that writes to its repositories.
+  It is there for `mirror.gcr.io`, which serves the public images of Docker Hub
+  without its rate limit, and which the nodes of GKE ask first. Google promises
+  only the images that are pulled often there, although it serves the others
+  too, so the documentation names `mirror.gcr.io` as an alternative and never
+  as the only place.
+
+AWS has no such mirror: `public.ecr.aws/docker` has the official images of
+Docker Hub only, and a pull through cache of Amazon ECR, a rule of the account
+of the user, needs their credentials of Docker Hub or of GitHub.
+
+Cloud Run takes the public images of both registries directly, and keeps a tag
+for up to an hour, so a deployment names a version, or a digest.
+
+## Tests
+
+`t/image.py` runs the image of `TEST_IMAGE`, and skips without it. The
+containers have no network, but for the one of the default command, so a
+package that the image lacks fails the test instead of coming from PyPI:
+
+```sh
+docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
+TEST_IMAGE=pyjoyment:3.15 mise exec -- uv run python -m Pyjo.Prove -r t
+```
+
+The workflow Image builds and tests the image for each version of Python and
+both architectures, x86-64 with QEMU. A dispatch on `main` with the input
+`mode` set to `publish` then pushes it, in the environment
+`publishing`, from the cache of the builds that the tests ran, with its SBOM,
+its provenance and an attestation in each registry:
+
+```sh
+gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:latest -R pyjoyment/Pyjoyment-Docker-Images
+```

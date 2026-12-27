@@ -1,0 +1,4 @@
+# The image takes the packages only
+*
+!pyproject.toml
+!uv.lock
