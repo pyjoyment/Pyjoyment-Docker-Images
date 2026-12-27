@@ -44,6 +44,13 @@ The same image is in two registries:
 A tag moves when the image is built again, with a newer uv or a newer
 distribution. A digest does not.
 
+The image has a signed attestation of its build in this repository, which `gh`
+verifies:
+
+```sh
+gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 -R pyjoyment/Pyjoyment-Docker-Images
+```
+
 ## A script
 
 The image runs `python app.py prefork` in `/app`, on the port of `PORT`, `3000`
