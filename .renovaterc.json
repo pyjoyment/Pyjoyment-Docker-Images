@@ -75,6 +75,30 @@
         "#\\s*renovate:\\s+datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)\\s*\\nARG\\s+[A-Z0-9_]+_VERSION=(?<currentValue>\\S+)"
       ],
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "The version of Pyjoyment in the tags of README.md, in the pull request of the one of pyproject.toml, which the tags have.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": [
+        "[:`](?<currentValue>\\d+\\.\\d+\\.\\d+)(?:-(?:python|pypy)|`)"
+      ],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "Pyjoyment",
+      "versioningTemplate": "pep440"
+    },
+    {
+      "description": "The minor version of Pyjoyment in the tags of README.md, as 0.7 of 0.7.1.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^README\\.md$/"],
+      "matchStrings": [
+        "`(?<currentValue>\\d+\\.\\d+)(?:-(?:python|pypy)|`)",
+        "the latest of (?<currentValue>\\d+\\.\\d+)\\s"
+      ],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "Pyjoyment",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)",
+      "versioningTemplate": "pep440"
     }
   ]
 }

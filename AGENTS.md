@@ -58,7 +58,10 @@ The distributions are the pure Python ones that depend on Pyjoyment only, so
 that the image is the same for both architectures but for its base.
 `pyproject.toml` names their exact versions, with `==`, so that a new one comes
 with its pull request of Renovate only, and not with a lock file maintenance,
-which merges itself.
+which merges itself. The same pull request bumps the version of Pyjoyment in the
+tags of `README.md`, by rules of `.renovaterc.json`, so a tag there is written
+as `0.7.1-python3.15` or `0.7`, and the date of a tag as `YYYYMMDD`, which no
+rule knows.
 
 ## Tags
 
