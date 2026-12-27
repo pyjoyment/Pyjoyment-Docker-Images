@@ -97,24 +97,34 @@ with subtest('Python'):
     if expected := os.environ.get('TEST_PYTHON'):
         is_ok(tag, expected, 'Python of the build')
 
-with subtest('Command of the image'):
-    # The environment of Cloud Run, which sets PORT, and the script that it mounts
-    status, out, err = docker(
-        'run', '-d', *PLATFORM, '-v', f'{tmp}:/app:ro', '-e', 'PORT=8080', '-p', '127.0.0.1::8080', IMAGE
-    )  # fmt: skip
-    is_ok(status, 0, 'started') or diag(err)
-    container = out.strip()
-    try:
-        address = docker('port', container, '8080')[1].split('\n')[0]
-        ua = Pyjo.UserAgent.new(max_connections=0)
-        deadline = time.monotonic() + 60
-        while (tx := ua.get(f'http://{address}/')).error and time.monotonic() < deadline:
-            time.sleep(0.2)
-        like_ok(tx.res.text, r'^production \d+$', 'app.py on PORT, in the operating mode production')
-        docker('stop', '--time', '20', container)
-        is_ok(docker('inspect', '-f', '{{.State.ExitCode}}', container)[1].strip(), '0', 'stopped gracefully of TERM')
-    finally:
-        docker('rm', '-f', container)
+# The package with its __main__.py, which the command runs in the place of a script, in a directory of its own
+package = tmp.child('package')
+os.makedirs(str(package.child('app')))
+package.child('app', '__init__.py').spew('')
+package.child('app', '__main__.py').spew(APP)
+
+
+for name, directory in (('app.py', tmp), ('package app', package)):
+    with subtest(f'Command of the image, {name}'):
+        # The environment of Cloud Run, which sets PORT, and the script that it mounts
+        status, out, err = docker(
+            'run', '-d', *PLATFORM, '-v', f'{directory}:/app:ro', '-e', 'PORT=8080', '-p', '127.0.0.1::8080', IMAGE
+        )  # fmt: skip
+        is_ok(status, 0, 'started') or diag(err)
+        container = out.strip()
+        try:
+            address = docker('port', container, '8080')[1].split('\n')[0]
+            ua = Pyjo.UserAgent.new(max_connections=0)
+            deadline = time.monotonic() + 60
+            while (tx := ua.get(f'http://{address}/')).error and time.monotonic() < deadline:
+                time.sleep(0.2)
+            like_ok(tx.res.text, r'^production \d+$', f'{name} on PORT, in the operating mode production')
+            docker('stop', '--time', '20', container)
+            is_ok(
+                docker('inspect', '-f', '{{.State.ExitCode}}', container)[1].strip(), '0', 'stopped gracefully of TERM'
+            )
+        finally:
+            docker('rm', '-f', container)
 
 # The scripts with the inline metadata of PEP 723 without the network, with the index of the cache, which is stale
 # after ten minutes, so with --offline

@@ -48,7 +48,7 @@ build, `prethread` runs its workers as threads of one process, which use all the
 CPUs:
 
 ```sh
-docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:python3.15t python app.py prethread
+docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:python3.15t python -m app prethread
 ```
 
 A tag moves when the image is built again, once a week, with a newer uv, whose
@@ -71,8 +71,9 @@ gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 -R pyjo
 
 ## A script
 
-The image runs `python app.py prefork` in `/app`, on the port of `PORT`, `3000`
-by default:
+The image runs `python -m app prefork` in `/app`, on the port of `PORT`, `3000`
+by default: the script `app.py`, or the package `app` with its `__main__.py`,
+which comes first when there are both:
 
 ```sh
 docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment
@@ -163,6 +164,12 @@ secret:
 gcloud secrets versions add myapp --data-file=app.py
 gcloud run services update myapp --update-secrets /app/app.py=myapp:2
 ```
+
+Cloud Run gives the file of a secret as a terminal, so `python app.py` and
+`uv run --script app.py` would run it line by line, as the interactive
+interpreter does, and end a function at its first empty line. The command of the
+image, `python -m app prefork`, imports the script: keep `-m app` in a command of
+your own.
 
 An application of many files is in a bucket of Cloud Storage, mounted in the
 same place:

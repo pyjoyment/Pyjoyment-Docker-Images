@@ -49,4 +49,7 @@ ENV UV_LINK_MODE=copy \
 
 WORKDIR /app
 EXPOSE 3000
-CMD ["python", "app.py", "prefork"]
+
+# The file of a secret of Cloud Run passes for a terminal, so "python app.py" would run it line by line, as the
+# interactive interpreter does, which ends a function at its first empty line; "-m" imports it
+CMD ["python", "-m", "app", "prefork"]

@@ -20,6 +20,14 @@ The image has two ways to run a script, which share their files:
   dependencies are those of the script, and uv downloads what the cache has
   not.
 
+The default command is `python -m app prefork`, not `python app.py prefork`:
+`isatty` of the file of a secret that Cloud Run mounts is true, so Python runs
+such a script as an interactive session, where the first empty line ends a
+function, an error does not end the script, and `__file__` is not defined, while
+`-m` imports the module. The prompts `>>>` in the log of the service tell of it.
+A bucket of Cloud Storage has no such files. `-m app` takes a package `app` in
+the place of `app.py` when there are both, as an import does.
+
 One `RUN` makes both, as the environment has hard links to the files of the
 cache, and a layer keeps the hard links of its own files only. `chmod` of such
 a file changes both, so the cache is made writable, for a pod with
