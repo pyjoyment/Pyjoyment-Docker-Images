@@ -10,3 +10,8 @@ trim_trailing_whitespace = true
 
 [*.{hcl,json,md,tf,tfvars,tofu,toml,yaml,yml}]
 indent_size = 2
+
+[*.sh]
+indent_size = 2
+simplify = true
+switch_case_indent = true
