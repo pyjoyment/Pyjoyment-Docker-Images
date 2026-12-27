@@ -35,7 +35,7 @@ The same image is in two registries:
 
 | Tag                         | Pyjoyment         | Python       |
 | --------------------------- | ----------------- | ------------ |
-| `0.7.1-python3.15-20261228` | this version      | this version |
+| `0.7.1-python3.15-YYYYMMDD` | this version      | this version |
 | `0.7.1-python3.15`          | this version      | this version |
 | `0.7-python3.15`            | the latest of 0.7 | this version |
 | `python3.15`                | the latest        | this version |
