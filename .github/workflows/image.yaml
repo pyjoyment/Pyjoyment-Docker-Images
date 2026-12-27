@@ -1,7 +1,8 @@
 name: Image
 
-# Builds and tests the image for each version of Python; a dispatch in the mode
-# publish pushes it, in the environment publishing, which takes main only.
+# Builds and tests the image for each version of Python; the schedule, or a
+# dispatch in the mode publish, pushes it, in the environment publishing, which
+# takes main only.
 on:
   pull_request:
     branches:
@@ -9,6 +10,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: 23 4 * * 1
   workflow_dispatch:
     inputs:
       mode:
@@ -25,8 +28,8 @@ permissions:
 # A publication waits for the one before it, and a test gives way to a newer one
 # of the same branch
 concurrency:
-  group: image-${{ inputs.mode == 'publish' && 'publish' || github.ref }}
-  cancel-in-progress: ${{ inputs.mode != 'publish' }}
+  group: image-${{ (inputs.mode == 'publish' || github.event_name == 'schedule') && 'publish' || github.ref }}
+  cancel-in-progress: ${{ inputs.mode != 'publish' && github.event_name != 'schedule' }}
 
 env:
   DOCKERHUB_IMAGE: docker.io/pyjoyment/pyjoyment
@@ -51,7 +54,7 @@ jobs:
           - arch: arm64
             runner: ubuntu-26.04-arm
 
-    environment: ${{ inputs.mode == 'publish' && 'publishing' || '' }}
+    environment: ${{ (inputs.mode == 'publish' || github.event_name == 'schedule') && 'publishing' || '' }}
 
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
@@ -61,7 +64,7 @@ jobs:
       packages: write
 
     env:
-      PUBLISH: ${{ inputs.mode == 'publish' && '1' || '' }}
+      PUBLISH: ${{ (inputs.mode == 'publish' || github.event_name == 'schedule') && '1' || '' }}
 
     steps:
       - name: Checkout
@@ -260,7 +263,7 @@ jobs:
     name: tag
 
     needs: build
-    if: inputs.mode == 'publish'
+    if: inputs.mode == 'publish' || github.event_name == 'schedule'
 
     strategy:
       fail-fast: false

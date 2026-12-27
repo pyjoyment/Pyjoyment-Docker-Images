@@ -108,15 +108,21 @@ The workflow Image builds and tests the image in a job for each version of
 Python and each architecture, on a runner of that architecture, without QEMU.
 Its job `Image` makes one report of all of them, as its summary and as a comment
 of the pull request, with `.github/scripts/test-report.py` of the checkout of
-Pyjoyment, and is the one check to require, whatever the matrix has. A
-dispatch on `main` with the input `mode` set to `publish` then pushes it, in the
-environment `publishing`, from the cache of the build that the tests ran, with
-its SBOM and its provenance, by its digest only, without a tag of an
-architecture. Once every job has passed, `tag.sh` makes one image of both
-architectures of each version of Python with the tags of `tags.py`, so a
-version of Python that fails its tests moves no tag at all, and the workflow
-attests it in each registry:
+Pyjoyment, and is the one check to require, whatever the matrix has. The
+schedule, once a week, and a dispatch on `main` with the input `mode` set to
+`publish` then push it, in the environment `publishing`, from the cache of the
+build that the tests ran, with its SBOM and its provenance, by its digest only,
+without a tag of an architecture. Once every job has passed, `tag.sh` makes one
+image of both architectures of each version of Python with the tags of
+`tags.py`, so a version of Python that fails its tests moves no tag at all, and
+the workflow attests it in each registry:
 
 ```sh
 gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:latest -R pyjoyment/Pyjoyment-Docker-Images
 ```
+
+The schedule publishes what was merged since the last publication, as a merge
+publishes nothing. The image of uv is built with each release of uv only, so the
+fixes of Debian and Python come with the bump of uv, and not with a new build on
+the same uv. After a release of Pyjoyment, or for a fix of security, a dispatch
+does not wait for the schedule.
