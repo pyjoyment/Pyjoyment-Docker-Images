@@ -70,6 +70,21 @@ move: an image of the same tag is built again for a newer uv, whose base image
 has the fixes of Debian and Python. A version of Pyjoyment that is not the
 latest gets no new images.
 
+The one tag that never moves ends with the date of the publication, the day of
+the run of the workflow in UTC. It is for a deployment behind a cache of the
+registry, where a tag that moves gives the previous image without an error.
+`tag.sh` fails before it moves any tag when the date has other images already,
+so a second publication of a day takes another date, a later one, in the input
+`date` of the workflow:
+
+```sh
+gh workflow run image.yaml -f mode=publish -f date=20261229
+```
+
+A job `tag` that failed can run again with the same date: its images are the
+same, and the annotation of the time is the one of the run, in
+`SOURCE_DATE_EPOCH`, so the index has the same digest.
+
 ## Labels
 
 `labels.py` gives the labels of the image, as the ones of OCI that it has
@@ -97,8 +112,14 @@ AWS has no such mirror: `public.ecr.aws/docker` has the official images of
 Docker Hub only, and a pull through cache of Amazon ECR, a rule of the account
 of the user, needs their credentials of Docker Hub or of GitHub.
 
-Cloud Run takes the public images of both registries directly, and keeps a tag
-for up to an hour, so a deployment names a version, or a digest.
+Cloud Run takes the public images of both registries through caches of Google,
+`mirror.gcr.io` for `docker.io` and `cache.us-docker.pkg.dev` for `ghcr.io` in a
+region of the US, which it documents to keep an image for up to an hour. After a
+publication, a new revision with a tag of `docker.io` that moves can get the
+previous image, and one with the digest of the new image can fail with
+`not found`, while `mirror.gcr.io` already has it for
+another client. The digest from `ghcr.io` works at once. `status.imageDigest` of
+the revision tells which image it has.
 
 ## Tests
 

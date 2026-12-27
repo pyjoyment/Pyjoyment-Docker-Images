@@ -2,12 +2,17 @@
 
 # The images of the architectures, whose digests are the names of the files of a
 # directory, as one image with the tags of tags.py in each registry:
-# tag.sh 3.15 digests ghcr.io/pyjoyment/pyjoyment docker.io/pyjoyment/pyjoyment
+# tag.sh 3.15 20261228 digests ghcr.io/pyjoyment/pyjoyment docker.io/pyjoyment/pyjoyment
 
 set -euo pipefail
 
-python=$1 digests=$2
-shift 2
+python=$1 date=$2 digests=$3
+shift 3
+
+if [[ ! ${date} =~ ^[0-9]{8}$ ]]; then
+  echo "Not a date as 20261228: ${date}" >&2
+  exit 1
+fi
 
 # The registries show the annotations of the index, not the labels of its images
 labels=$(python labels.py "${python}")
@@ -15,12 +20,21 @@ mapfile -t annotations <<<"${labels}"
 
 digest=
 for image in "$@"; do
-  mapfile -t tags < <(python tags.py "${python}" "${image}")
+  mapfile -t tags < <(python tags.py "${python}" "${date}" "${image}")
   sources=("${digests}"/*)
   # An image of one architecture only would take the tags of both
   if [[ ${#sources[@]} -ne 2 ]]; then
     echo "Not the digests of two architectures: ${sources[*]}" >&2
     exit 1
+  fi
+  # The first tag has the date and never moves: a job that runs again finds the same images there
+  if published=$(docker buildx imagetools inspect "${tags[0]}" --raw 2>/dev/null); then
+    for source in "${sources[@]}"; do
+      if [[ ${published} != *"sha256:${source##*/}"* ]]; then
+        echo "${tags[0]} is published already: run the workflow with another date" >&2
+        exit 1
+      fi
+    done
   fi
   docker buildx imagetools create "${tags[@]/#/--tag=}" "${annotations[@]/#/--annotation=index:}" \
     "${sources[@]/#"${digests}/"/"${image}@sha256:"}"

@@ -21,6 +21,9 @@ on:
           - test
           - publish
         default: test
+      date:
+        description: The date of the tag that never moves, as 20261228, today by default
+        type: string
 
 permissions:
   contents: read
@@ -276,6 +279,7 @@ jobs:
     timeout-minutes: 10
 
     permissions:
+      actions: read
       artifact-metadata: write
       attestations: write
       contents: read
@@ -314,11 +318,17 @@ jobs:
           username: pyjoyment
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # The time of the run is the same in each job, and when one runs again
       - name: Tag
         id: tag
         env:
+          DATE: ${{ inputs.date }}
+          GH_TOKEN: ${{ github.token }}
           PYTHON: ${{ matrix.python }}
-        run: ./tag.sh "$PYTHON" digests "$GHCR_IMAGE" "$DOCKERHUB_IMAGE"
+        run: |-
+          SOURCE_DATE_EPOCH="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq '.created_at | fromdate')"
+          export SOURCE_DATE_EPOCH
+          ./tag.sh "$PYTHON" "${DATE:-$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d)}" digests "$GHCR_IMAGE" "$DOCKERHUB_IMAGE"
 
       - name: Attest the image of GitHub Container Registry
         uses: actions/attest@v4
