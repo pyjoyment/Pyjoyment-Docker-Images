@@ -9,6 +9,10 @@ set -euo pipefail
 python=$1 digests=$2
 shift 2
 
+# The registries show the annotations of the index, not the labels of its images
+labels=$(python labels.py "${python}")
+mapfile -t annotations <<< "${labels}"
+
 digest=
 for image in "$@"; do
     mapfile -t tags < <(python tags.py "${python}" "${image}")
@@ -18,7 +22,8 @@ for image in "$@"; do
         echo "Not the digests of two architectures: ${sources[*]}" >&2
         exit 1
     fi
-    docker buildx imagetools create "${tags[@]/#/--tag=}" "${sources[@]/#"${digests}/"/"${image}@sha256:"}"
+    docker buildx imagetools create "${tags[@]/#/--tag=}" "${annotations[@]/#/--annotation=index:}" \
+        "${sources[@]/#"${digests}/"/"${image}@sha256:"}"
 
     # The same images give the same digest in every registry, which the attestations take
     pushed=$(docker buildx imagetools inspect "${tags[0]}" --format '{{.Manifest.Digest}}')

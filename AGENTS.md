@@ -62,6 +62,17 @@ move: an image of the same tag is built again for a newer uv, whose base image
 has the fixes of Debian and Python. A version of Pyjoyment that is not the
 latest gets no new images.
 
+## Labels
+
+`labels.py` gives the labels of the image, as the ones of OCI that it has
+otherwise are those of the image of uv, its title, its license and its version.
+`dev.pyjoyment.package.<name>` has the version of each distribution of
+`pyproject.toml`, and `dev.pyjoyment.python` the version of Python of the tag,
+so that whoever has the image in a registry knows what it has without running
+it. They are options of the build, not `LABEL` of the `Dockerfile`, which cannot
+read a file. `tag.sh` gives the same to the index of both architectures as its
+annotations, as a registry takes the description of an image from there.
+
 ## Registries
 
 - GitHub Container Registry takes the token of the workflow. The package is
@@ -88,7 +99,8 @@ containers have no network, but for the one of the default command, so a
 package that the image lacks fails the test instead of coming from PyPI:
 
 ```sh
-docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
+python labels.py 3.15 | sed 's/^/--label=/' | tr '\n' '\0' |
+  xargs -0 docker build --build-arg PYTHON=3.15 -t pyjoyment:3.15 .
 TEST_IMAGE=pyjoyment:3.15 TEST_PYTHON=3.15 mise exec -- uv run python -m Pyjo.Prove -r t
 ```
 

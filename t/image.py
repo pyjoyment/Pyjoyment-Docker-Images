@@ -62,6 +62,19 @@ with subtest('Distributions'):
     is_ok(status, 0, 'versions') or diag(err)
     is_deeply_ok(json.loads(out or '{}'), pins, 'distributions of pyproject.toml')
 
+# The labels of labels.py, and none that the image has from the one of uv
+with subtest('Labels'):
+    status, out, err = docker('image', 'inspect', IMAGE, '--format', '{{json .Config.Labels}}')
+    is_ok(status, 0, 'labels') or diag(err)
+    labels = json.loads(out) or {}
+    prefix = 'dev.pyjoyment.package.'
+    packages = {name.removeprefix(prefix): version for name, version in labels.items() if name.startswith(prefix)}
+    is_deeply_ok(packages, {name.lower(): version for name, version in pins.items()}, 'distributions')
+    is_ok(labels.get('org.opencontainers.image.title'), 'Pyjoyment', 'title')
+    unlike_ok(json.dumps(labels), 'astral', 'no labels of the image of uv')
+    if expected := os.environ.get('TEST_PYTHON'):
+        is_ok(labels.get('dev.pyjoyment.python'), expected, 'Python of the build')
+
 # The Python of the tag, as 3.15, 3.15t or pypy3.12, which UV_PYTHON has, and not CPython that uv takes by default
 tmp.child('python.py').spew(
     metadata()

@@ -78,11 +78,22 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
+      # Once for both builds, as they have the time of the build
+      - name: Labels
+        id: labels
+        shell: bash
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: |-
+          labels="$(uv run python labels.py "$PYTHON")"
+          printf 'labels<<EOF\n%s\nEOF\n' "$labels" >> "$GITHUB_OUTPUT"
+
       - name: Build
         uses: docker/build-push-action@v7
         with:
           context: .
           build-args: PYTHON=${{ matrix.python }}
+          labels: ${{ steps.labels.outputs.labels }}
           load: true
           tags: pyjoyment:test
 
@@ -136,9 +147,7 @@ jobs:
         with:
           context: .
           build-args: PYTHON=${{ matrix.python }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/pyjoyment/Pyjoyment-Docker-Images
-            org.opencontainers.image.revision=${{ github.sha }}
+          labels: ${{ steps.labels.outputs.labels }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
           provenance: mode=max
           sbom: true

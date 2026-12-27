@@ -54,6 +54,13 @@ docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:pytho
 A tag moves when the image is built again, with a newer uv or a newer
 distribution. A digest does not.
 
+The labels of the image name its distributions with their versions, as
+`dev.pyjoyment.package.pyjo-aws`:
+
+```sh
+docker image inspect ghcr.io/pyjoyment/pyjoyment --format '{{json .Config.Labels}}'
+```
+
 The image has a signed attestation of its build in this repository, which `gh`
 verifies:
 
