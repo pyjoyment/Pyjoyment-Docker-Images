@@ -51,8 +51,9 @@ CPUs:
 docker run --rm -p 3000:3000 -v "$PWD:/app:ro" ghcr.io/pyjoyment/pyjoyment:python3.15t python app.py prethread
 ```
 
-A tag moves when the image is built again, with a newer uv or a newer
-distribution. A digest does not.
+A tag moves when the image is built again, once a week, with a newer uv, whose
+image has the fixes of Debian and Python, or a newer distribution. A digest does
+not.
 
 The labels of the image name its distributions with their versions, as
 `dev.pyjoyment.package.pyjo-aws`:
