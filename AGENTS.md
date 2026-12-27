@@ -85,7 +85,10 @@ TEST_IMAGE=pyjoyment:3.15 mise exec -- uv run python -m Pyjo.Prove -r t
 ```
 
 The workflow Image builds and tests the image in a job for each version of
-Python and each architecture, on a runner of that architecture, without QEMU. A
+Python and each architecture, on a runner of that architecture, without QEMU.
+Its job `Image` makes one report of all of them, as its summary and as a comment
+of the pull request, with `.github/scripts/test-report.py` of the checkout of
+Pyjoyment, and is the one check to require, whatever the matrix has. A
 dispatch on `main` with the input `mode` set to `publish` then pushes it, in the
 environment `publishing`, from the cache of the build that the tests ran, with
 its SBOM and its provenance, by its digest only, without a tag of an
