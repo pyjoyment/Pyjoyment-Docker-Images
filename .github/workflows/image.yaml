@@ -372,7 +372,9 @@ jobs:
       - name: Install
         run: uv sync
 
+      # A token of its own, which can delete the images too, so the jobs that push
+      # them do not have it
       - name: Update the overview
         env:
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_OVERVIEW_TOKEN: ${{ secrets.DOCKERHUB_OVERVIEW_TOKEN }}
         run: uv run python overview.py pyjoyment/pyjoyment

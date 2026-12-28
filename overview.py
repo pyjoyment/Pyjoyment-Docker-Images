@@ -6,7 +6,7 @@ import sys
 
 
 # README.md as the overview of a repository of Docker Hub, with the access token of its account:
-# DOCKERHUB_TOKEN=... python overview.py pyjoyment/pyjoyment
+# DOCKERHUB_OVERVIEW_TOKEN=... python overview.py pyjoyment/pyjoyment
 
 
 def request(ua, method, url, headers=None, **body):
@@ -27,7 +27,7 @@ def update(ua, hub, repository, secret, text):
 def main():
     ua = Pyjo.UserAgent.new(connect_timeout=10, request_timeout=30)
     readme = Pyjo.File.curfile().sibling('README.md').slurp('UTF-8')
-    update(ua, 'https://hub.docker.com', sys.argv[1], os.environ['DOCKERHUB_TOKEN'], readme)
+    update(ua, 'https://hub.docker.com', sys.argv[1], os.environ['DOCKERHUB_OVERVIEW_TOKEN'], readme)
 
 
 if __name__ == '__main__':
