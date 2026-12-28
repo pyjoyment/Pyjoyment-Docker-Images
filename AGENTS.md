@@ -117,12 +117,24 @@ of the user, needs their credentials of Docker Hub or of GitHub.
 
 Cloud Run takes the public images of both registries through caches of Google,
 `mirror.gcr.io` for `docker.io` and `cache.us-docker.pkg.dev` for `ghcr.io` in a
-region of the US, which it documents to keep an image for up to an hour. After a
-publication, a new revision with a tag of `docker.io` that moves can get the
-previous image, and one with the digest of the new image can fail with
-`not found`, while `mirror.gcr.io` already has it for
-another client. The digest from `ghcr.io` works at once. `status.imageDigest` of
-the revision tells which image it has.
+region of the US, which it documents to keep an image for up to an hour. What
+`mirror.gcr.io` gives after a publication depends on the tag, as deployments and
+requests right after one have shown, not as Google documents it:
+
+- A tag that it has already, as `python3.15`, gives the previous image while its
+  entry is fresh. The hour seems to count from the entry, not from the
+  publication, as a tag that nobody has pulled lately gives the new image at
+  once. An entry that is not fresh can still give the previous image once, while
+  the cache fetches the new one.
+- A tag or a digest that it does not have, as the tag with the date, seems to
+  be fetched from Docker Hub at the first request. That can fail, with the status
+  429 for a client of the registry and with `not found` for a revision of Cloud
+  Run, also while another client gets the image. It works a few minutes later,
+  without the wait of an hour.
+
+The digest from `ghcr.io` works at once. `status.imageDigest` of the revision
+tells which image it has: the digest of the image of amd64, not the one of the
+index, which the tags have.
 
 ## Tests
 
