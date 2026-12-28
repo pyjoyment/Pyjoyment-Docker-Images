@@ -57,11 +57,12 @@ image has the fixes of Debian and Python, or a newer distribution. The tag with
 the date of the publication never moves, and neither does a digest.
 
 `mirror.gcr.io`, which GKE and Cloud Run take an image of `docker.io` from, is a
-cache: for a while after a publication, a tag can give the previous image there,
-also a tag of a version, as `0.7.1-python3.15`. The tag with the date of the
-publication and the digest are of one image only: they can be missing there for
-that while, but never give another image. For the new image at once, take its
-digest from `ghcr.io`:
+cache. A tag that somebody has pulled through it shortly before a publication can
+give the previous image for up to an hour, also a tag of a version, as
+`0.7.1-python3.15`. The tag with the date of the publication and the digest are
+of one image only: a deployment right after the publication can fail with
+`not found`, and works when it is tried again a few minutes later, but it never
+gets another image. For the new image at once, take its digest from `ghcr.io`:
 
 ```sh
 docker buildx imagetools inspect ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 --format '{{.Manifest.Digest}}'
