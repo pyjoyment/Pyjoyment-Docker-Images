@@ -104,12 +104,25 @@ annotations, as a registry takes the description of an image from there.
 - GitHub Container Registry takes the token of the workflow. The package is
   private when it is pushed for the first time, and is made public by hand.
 - Docker Hub takes `DOCKERHUB_TOKEN`, a secret of the environment `publishing`,
-  an access token of the account `pyjoyment` that writes to its repositories.
-  It is there for `mirror.gcr.io`, which serves the public images of Docker Hub
-  without its rate limit, and which the nodes of GKE ask first. Google promises
-  only the images that are pulled often there, although it serves the others
-  too, so the documentation names `mirror.gcr.io` as an alternative and never
-  as the only place.
+  an access token of the account `pyjoyment` that writes to its repositories,
+  with the permission Read & Write. It is there for `mirror.gcr.io`, which
+  serves the public images of Docker Hub without its rate limit, and which the
+  nodes of GKE ask first. Google promises only the images that are pulled often
+  there, although it serves the others too, so the documentation names
+  `mirror.gcr.io` as an alternative and never as the only place.
+
+`overview.py` makes `README.md` the overview of the image on Docker Hub, as the
+last job of a publication, `overview`, so that the versions of its tags are the
+ones that are there. It is a script of Pyjoyment, whose test runs it against an
+application in the place of the API of Docker Hub. The request that changes an
+overview is not in the documentation of that API, which can change it: the job
+fails then, after the images are published. It takes a token of its own,
+`DOCKERHUB_OVERVIEW_TOKEN`, a secret of the same environment, with the permission
+Read, Write, Delete, as only that one manages a repository, so that the jobs that
+push the images have no token that deletes them. Docker Hub takes 25,000 bytes and
+resolves no link relative to the repository, which the test checks, so the links
+of `README.md` are absolute. A change of `README.md` alone gets there with the
+next publication.
 
 AWS has no such mirror: `public.ecr.aws/docker` has the official images of
 Docker Hub only, and a pull through cache of Amazon ECR, a rule of the account

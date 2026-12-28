@@ -1,3 +1,10 @@
+[![Home](https://img.shields.io/badge/%F0%9F%8F%A0-Pyjoyment-02a7a0)](https://pyjoyment.dev/)
+[![GitHub](https://img.shields.io/github/stars/pyjoyment/Pyjoyment-Docker-Images?style=flat&label=GitHub%20%E2%AD%90&logo=github)](https://github.com/pyjoyment/Pyjoyment-Docker-Images)
+[![License](https://img.shields.io/github/license/pyjoyment/Pyjoyment-Docker-Images.svg)](https://github.com/pyjoyment/Pyjoyment-Docker-Images/blob/main/LICENSE)
+[![Docker Hub](https://img.shields.io/docker/v/pyjoyment/pyjoyment/latest?logo=docker&logoColor=white&label=Docker%20Hub)](https://hub.docker.com/r/pyjoyment/pyjoyment)
+[![Image](https://github.com/pyjoyment/Pyjoyment-Docker-Images/actions/workflows/image.yaml/badge.svg?branch=main)](https://github.com/pyjoyment/Pyjoyment-Docker-Images/actions/workflows/image.yaml)
+[![Trunk Check](https://github.com/pyjoyment/Pyjoyment-Docker-Images/actions/workflows/trunk-check.yaml/badge.svg?branch=main)](https://github.com/pyjoyment/Pyjoyment-Docker-Images/actions/workflows/trunk-check.yaml)
+
 # Pyjoyment Docker Images
 
 <p align="center">
@@ -208,4 +215,4 @@ COPY app.py ./
 
 ## License
 
-[Artistic License 2.0](LICENSE)
+[Artistic License 2.0](https://github.com/pyjoyment/Pyjoyment-Docker-Images/blob/main/LICENSE)
