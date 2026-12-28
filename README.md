@@ -208,4 +208,4 @@ COPY app.py ./
 
 ## License
 
-[Artistic License 2.0](LICENSE)
+[Artistic License 2.0](https://github.com/pyjoyment/Pyjoyment-Docker-Images/blob/main/LICENSE)
