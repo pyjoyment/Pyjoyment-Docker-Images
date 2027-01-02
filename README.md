@@ -42,12 +42,12 @@ The same image is in two registries:
 
 | Tag                         | Pyjoyment         | Python       |
 | --------------------------- | ----------------- | ------------ |
-| `0.7.1-python3.15-YYYYMMDD` | this version      | this version |
-| `0.7.1-python3.15`          | this version      | this version |
-| `0.7-python3.15`            | the latest of 0.7 | this version |
+| `0.8.0-python3.15-YYYYMMDD` | this version      | this version |
+| `0.8.0-python3.15`          | this version      | this version |
+| `0.8-python3.15`            | the latest of 0.8 | this version |
 | `python3.15`                | the latest        | this version |
-| `0.7.1-pypy3.12`            | this version      | PyPy         |
-| `0.7.1`, `0.7`              | as above          | the latest   |
+| `0.8.0-pypy3.12`            | this version      | PyPy         |
+| `0.8.0`, `0.8`              | as above          | the latest   |
 | `latest`                    | the latest        | the latest   |
 
 The versions of Python are 3.12, 3.13, 3.14, 3.15, `3.15t`, the free-threaded
@@ -66,13 +66,13 @@ the date of the publication never moves, and neither does a digest.
 `mirror.gcr.io`, which GKE and Cloud Run take an image of `docker.io` from, is a
 cache. A tag that somebody has pulled through it shortly before a publication can
 give the previous image for up to an hour, also a tag of a version, as
-`0.7.1-python3.15`. The tag with the date of the publication and the digest are
+`0.8.0-python3.15`. The tag with the date of the publication and the digest are
 of one image only: a deployment right after the publication can fail with
 `not found`, and works when it is tried again a few minutes later, but it never
 gets another image. For the new image at once, take its digest from `ghcr.io`:
 
 ```sh
-docker buildx imagetools inspect ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 --format '{{.Manifest.Digest}}'
+docker buildx imagetools inspect ghcr.io/pyjoyment/pyjoyment:0.8.0-python3.15 --format '{{.Manifest.Digest}}'
 ```
 
 The labels of the image name its distributions with their versions, as
@@ -86,7 +86,7 @@ The image has a signed attestation of its build in this repository, which `gh`
 verifies:
 
 ```sh
-gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15 -R pyjoyment/Pyjoyment-Docker-Images
+gh attestation verify oci://ghcr.io/pyjoyment/pyjoyment:0.8.0-python3.15 -R pyjoyment/Pyjoyment-Docker-Images
 ```
 
 ## A script
@@ -127,7 +127,7 @@ spec:
     spec:
       containers:
         - name: myapp
-          image: ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15
+          image: ghcr.io/pyjoyment/pyjoyment:0.8.0-python3.15
           command: [uv, run, --script, app.py, daemon]
           env:
             - name: PYJO_MODE
@@ -172,7 +172,7 @@ Registry:
 ```sh
 gcloud secrets create myapp --data-file=app.py
 gcloud run deploy myapp \
-  --image docker.io/pyjoyment/pyjoyment:0.7.1-python3.15 \
+  --image docker.io/pyjoyment/pyjoyment:0.8.0-python3.15 \
   --set-secrets /app/app.py=myapp:1
 ```
 
@@ -196,7 +196,7 @@ same place:
 
 ```sh
 gcloud run deploy myapp \
-  --image docker.io/pyjoyment/pyjoyment:0.7.1-python3.15 \
+  --image docker.io/pyjoyment/pyjoyment:0.8.0-python3.15 \
   --add-volume name=app,type=cloud-storage,bucket=myapp-source,readonly=true \
   --add-volume-mount volume=app,mount-path=/app
 ```
@@ -208,7 +208,7 @@ Pyjoyment.
 ## An image of its own
 
 ```dockerfile
-FROM ghcr.io/pyjoyment/pyjoyment:0.7.1-python3.15
+FROM ghcr.io/pyjoyment/pyjoyment:0.8.0-python3.15
 RUN uv pip install jinja2
 COPY app.py ./
 ```
